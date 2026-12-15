@@ -16,7 +16,7 @@ def write_script(topic: str) -> list:
     Write a high-retention educational script about: "{topic}".
     Style: Direct, punchy, tactical business/life breakdown with strong hooks and zero fluff.
     Break it into 12 spoken beats (roughly 12-15 seconds per beat, 30-40 words each).
-    Return ONLY a valid JSON array of 12 objects, each with:
+    Return a JSON object with a single key "scenes" containing a list of 12 objects, each with:
     - "id": integer (1 to 12)
     - "caption": short 6-to-10 word punchy on-screen takeaway line
     - "motion": choose one of "TapBody" or "Idle"
@@ -24,15 +24,15 @@ def write_script(topic: str) -> list:
     """
     res = client.chat.completions.create(
         model="openai/gpt-oss-120b",
+        response_format={"type": "json_object"},
         messages=[
-            {"role": "system", "content": "Output ONLY a raw JSON array. No markdown fences or extra text."},
+            {"role": "system", "content": "You are a JSON API. Output valid JSON only."},
             {"role": "user", "content": prompt},
         ],
         temperature=0.7,
     )
-    raw = res.choices[0].message.content.strip()
-    raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-    return json.loads(raw)
+    data = json.loads(res.choices[0].message.content)
+    return data["scenes"]
 
 async def make_audio(scenes: list, voice: str = "en-US-AndrewNeural"):
     manifest = []
@@ -55,4 +55,3 @@ if __name__ == "__main__":
     topic = sys.argv[1] if len(sys.argv) > 1 else "Why Most People Stay Broke Trying To Look Rich"
     scenes = write_script(topic)
     asyncio.run(make_audio(scenes))
-    
