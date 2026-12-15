@@ -11,13 +11,27 @@ const { execSync } = require('child_process');
   const manifest = JSON.parse(fs.readFileSync('build/manifest.json', 'utf8'));
   const browser = await puppeteer.launch({
     headless: 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader']
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--autoplay-policy=no-user-gesture-required',
+      '--enable-webgl',
+      '--ignore-gpu-blocklist',
+      '--use-gl=angle',
+      '--use-angle=swiftshader'
+    ]
   });
 
   const page = await browser.newPage();
+  page.on('console', msg => console.log('BROWSER:', msg.text()));
+  page.on('pageerror', err => console.error('PAGE ERROR:', err.message));
+
   await page.setViewport({ width: 1280, height: 720 });
-  await page.goto('http://localhost:8080/index.html', { waitUntil: 'networkidle0' });
-  await page.waitForFunction('window.studioReady === true', { timeout: 30000 });
+  await page.goto('http://localhost:8080/index.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction('window.studioReady === true || window.studioError', { timeout: 60000 });
+
+  const err = await page.evaluate(() => window.studioError);
+  if (err) throw new Error('Studio failed to initialize: ' + err);
 
   fs.mkdirSync('build/clips', { recursive: true });
   fs.mkdirSync('output', { recursive: true });
