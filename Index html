@@ -27,24 +27,32 @@
 
   <script>
     window.PIXI = PIXI;
-    const app = new PIXI.Application({
-      view: document.getElementById('stage'),
-      width: 1280,
-      height: 720,
-      backgroundColor: 0x0d1520,
-      antialias: true
-    });
-
+    let app = null;
     let model = null;
 
     async function initStudio(modelUrl) {
-      model = await PIXI.live2d.Live2DModel.from(modelUrl, { autoInteract: false });
-      app.stage.addChild(model);
-      model.anchor.set(0.5, 0.5);
-      model.position.set(640, 420);
-      const scale = Math.min(1280 / model.width, 950 / model.height) * 1.15;
-      model.scale.set(scale);
-      window.studioReady = true;
+      try {
+        if (!window.Live2DCubismCore) {
+          throw new Error("Live2DCubismCore failed to load from CDN");
+        }
+        app = new PIXI.Application({
+          view: document.getElementById('stage'),
+          width: 1280,
+          height: 720,
+          backgroundColor: 0x0d1520,
+          antialias: true
+        });
+        model = await PIXI.live2d.Live2DModel.from(modelUrl, { autoInteract: false });
+        app.stage.addChild(model);
+        model.anchor.set(0.5, 0.5);
+        model.position.set(640, 420);
+        const scale = Math.min(1280 / model.width, 950 / model.height) * 1.15;
+        model.scale.set(scale);
+        window.studioReady = true;
+      } catch (err) {
+        console.error(err);
+        window.studioError = err.message || String(err);
+      }
     }
 
     window.playScene = function(audioUrl, captionText, motionGroup) {
