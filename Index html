@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { margin: 0; background: #0d1520; overflow: hidden; font-family: sans-serif; }
+    canvas { display: block; }
+    #caption {
+      position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+      background: rgba(13, 21, 32, 0.85); color: #f8fafc; border-left: 5px solid #3898ec;
+      padding: 14px 28px; font-size: 26px; font-weight: 700; border-radius: 6px;
+      max-width: 82%; text-align: center; letter-spacing: 0.4px;
+    }
+    #brand {
+      position: fixed; top: 24px; right: 32px; color: #7dd3fc;
+      font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    }
+  </style>
+  <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display-lipsyncpatch@0.5.0-ls-8/dist/cubism4.min.js"></script>
+</head>
+<body>
+  <div id="brand">@ERIC-S-BRAND</div>
+  <div id="caption">Loading studio...</div>
+  <canvas id="stage"></canvas>
+
+  <script>
+    window.PIXI = PIXI;
+    const app = new PIXI.Application({
+      view: document.getElementById('stage'),
+      width: 1280,
+      height: 720,
+      backgroundColor: 0x0d1520,
+      antialias: true
+    });
+
+    let model = null;
+
+    async function initStudio(modelUrl) {
+      model = await PIXI.live2d.Live2DModel.from(modelUrl, { autoInteract: false });
+      app.stage.addChild(model);
+      model.anchor.set(0.5, 0.5);
+      model.position.set(640, 420);
+      const scale = Math.min(1280 / model.width, 950 / model.height) * 1.15;
+      model.scale.set(scale);
+      window.studioReady = true;
+    }
+
+    window.playScene = function(audioUrl, captionText, motionGroup) {
+      return new Promise((resolve) => {
+        document.getElementById('caption').innerText = captionText;
+        if (motionGroup) {
+          model.motion(motionGroup, 0, 2);
+        }
+        model.speak(audioUrl, {
+          volume: 1.0,
+          crossOrigin: "anonymous",
+          onFinish: () => resolve(),
+          onError: () => resolve()
+        });
+      });
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    initStudio(params.get('model') || 'https://cdn.jsdelivr.net/gh/guansss/pixi-live2d-display/test/assets/haru/haru_greeter_t03.model3.json');
+  </script>
+</body>
+</html>
