@@ -1,0 +1,46 @@
+name: Eric Brand Anime Studio (720p)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Video Topic'
+        required: true
+        default: 'Why Most People Stay Broke Trying To Look Rich'
+
+jobs:
+  render-episode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python & Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install openai edge-tts
+          npm install puppeteer express
+
+      - name: Generate Script & Voiceover
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python generate.py "${{ github.event.inputs.topic }}"
+
+      - name: Record Fluid 720p Live2D Character
+        run: node record_studio.js
+
+      - name: Upload 720p Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: eric-brand-720p-${{ github.run_number }}
+          path: output/eric_brand_720p.mp4
+          retention-days: 5
+          
